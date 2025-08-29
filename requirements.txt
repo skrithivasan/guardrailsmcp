@@ -1,0 +1,6 @@
+httpx>=0.25.0
+mcp>=0.1.0
+asyncio
+dataclasses
+typing
+

@@ -1,0 +1,190 @@
+# NeMo Guardrails + MCP Architecture Configurations
+
+# =================
+# CENTRALIZED ARCHITECTURE
+# =================
+centralized:
+  description: "Single guardrails service for all agents"
+  
+  # Single NeMo Guardrails instance
+  guardrails:
+    endpoint: "http://localhost:7331"
+    config_id: "nemoguard"
+    shared_policies: true
+    
+  # Multiple agents connect to same service
+  agents:
+    - name: "marketing_agent"
+      type: "social_media"
+      platforms: ["mastodon", "twitter"]
+      guardrails_endpoint: "http://localhost:7331"
+      
+    - name: "support_agent" 
+      type: "customer_service"
+      platforms: ["mastodon"]
+      guardrails_endpoint: "http://localhost:7331"
+      
+    - name: "content_agent"
+      type: "content_creation"
+      platforms: ["mastodon", "linkedin"]
+      guardrails_endpoint: "http://localhost:7331"
+  
+  advantages:
+    - "Consistent policy enforcement"
+    - "Centralized monitoring and audit"
+    - "Easier policy updates"
+    - "Resource efficiency"
+    
+  disadvantages:
+    - "Single point of failure"
+    - "Scaling bottleneck"
+    - "Less agent-specific customization"
+
+# =================
+# DECENTRALIZED ARCHITECTURE  
+# =================
+decentralized:
+  description: "Each agent has its own guardrails instance"
+  
+  # Multiple guardrails instances
+  agents:
+    - name: "marketing_agent"
+      type: "social_media"
+      platforms: ["mastodon", "twitter"]
+      guardrails:
+        endpoint: "http://localhost:7331"  # Marketing-specific instance
+        config_id: "marketing_guardrails"
+        policies:
+          - "brand_safety"
+          - "marketing_compliance"
+          - "tone_enforcement"
+          
+    - name: "support_agent"
+      type: "customer_service" 
+      platforms: ["mastodon"]
+      guardrails:
+        endpoint: "http://localhost:7332"  # Support-specific instance
+        config_id: "support_guardrails"
+        policies:
+          - "customer_safety"
+          - "privacy_protection"
+          - "helpfulness"
+          
+    - name: "content_agent"
+      type: "content_creation"
+      platforms: ["mastodon", "linkedin"]
+      guardrails:
+        endpoint: "http://localhost:7333"  # Content-specific instance
+        config_id: "content_guardrails"
+        policies:
+          - "content_safety"
+          - "copyright_protection"
+          - "accuracy_check"
+          
+  advantages:
+    - "Agent-specific customization"
+    - "Resilient to individual failures"
+    - "Independent scaling"
+    - "Specialized policies"
+    
+  disadvantages:
+    - "Resource intensive"
+    - "Policy consistency challenges"
+    - "Complex monitoring"
+    - "Update coordination"
+
+# =================
+# HYBRID ARCHITECTURE
+# =================
+hybrid:
+  description: "Combination of centralized and decentralized approaches"
+  
+  # Core centralized service for common policies
+  central_guardrails:
+    endpoint: "http://localhost:7331"
+    config_id: "core_safety"
+    policies:
+      - "basic_safety"
+      - "legal_compliance"
+      - "brand_protection"
+      
+  # Agent-specific additional checks
+  agents:
+    - name: "marketing_agent"
+      central_check: true
+      additional_guardrails:
+        endpoint: "http://localhost:7341"
+        config_id: "marketing_extra"
+        policies: ["tone_check", "campaign_approval"]
+        
+    - name: "support_agent"
+      central_check: true
+      additional_guardrails:
+        endpoint: "http://localhost:7342"  
+        config_id: "support_extra"
+        policies: ["empathy_check", "solution_focus"]
+
+# =================
+# MCP INTEGRATION PATTERNS
+# =================
+mcp_patterns:
+  
+  # Pattern 1: Direct Integration
+  direct:
+    description: "MCP server directly calls guardrails"
+    flow:
+      - "User request → MCP Server"
+      - "MCP Server → Guardrails check"
+      - "If safe → Execute action (post to Mastodon)"
+      - "If unsafe → Block and return error"
+      
+  # Pattern 2: Middleware Integration  
+  middleware:
+    description: "Guardrails as middleware in MCP pipeline"
+    flow:
+      - "User request → MCP Router"
+      - "MCP Router → Guardrails Middleware"
+      - "Guardrails → Content Analysis"
+      - "If safe → Forward to Social Media MCP"
+      - "If unsafe → Return to user with explanation"
+      
+  # Pattern 3: Pre/Post Processing
+  pre_post:
+    description: "Guardrails at multiple stages"
+    flow:
+      - "Pre-processing: Check user input"
+      - "Processing: Generate response/content"  
+      - "Post-processing: Check final output"
+      - "Delivery: Send to social platform"
+
+# =================
+# SOCIAL MEDIA PLATFORM CONFIGS
+# =================
+platforms:
+  mastodon:
+    api_base: "https://mastodon.social/api/v1"
+    auth_type: "bearer_token"
+    rate_limits:
+      posts: "300/5min"
+      checks: "1000/5min"
+    content_limits:
+      max_length: 500
+      
+  twitter:
+    api_base: "https://api.twitter.com/2"
+    auth_type: "oauth2"
+    rate_limits:
+      posts: "100/15min"
+      checks: "1000/5min" 
+    content_limits:
+      max_length: 280
+      
+  linkedin:
+    api_base: "https://api.linkedin.com/v2"
+    auth_type: "oauth2"
+    rate_limits:
+      posts: "100/day"
+      checks: "1000/5min"
+    content_limits:
+      max_length: 3000
+
